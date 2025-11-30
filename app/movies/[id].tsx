@@ -1,0 +1,122 @@
+import MovieInfo from "@/components/MovieInfo";
+import { icons } from "@/constants/icons";
+import { fetchMovieDetails } from "@/services/api";
+import { updateSearchCount } from "@/services/appwrite";
+import useFetch from "@/services/useFetch";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useEffect } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+const MovieDetails = () => {
+  const { id } = useLocalSearchParams();
+  const {
+    data: movie,
+    loading,
+    error,
+  } = useFetch(() => fetchMovieDetails(id as string));
+
+  useEffect(() => {
+    if (movie) {
+      updateSearchCount(movie.title, movie);
+    }
+  }, [movie]);
+
+  if (loading) {
+    return (
+      <SafeAreaView className="flex-1 bg-primary justify-center items-center">
+        <ActivityIndicator size="large" color="#0000ff" />
+      </SafeAreaView>
+    );
+  }
+  if (error || !movie) {
+    return (
+      <SafeAreaView className="flex-1 bg-primary justify-center items-center">
+        <Text className="text-white">Failed to load movie details</Text>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-primary">
+      <ScrollView contentContainerStyle={{ paddingBottom: 80 }}>
+        <View>
+          <Image
+            source={{
+              uri: `https://image.tmdb.org/t/p/w500/${movie?.poster_path}`,
+            }}
+            className="w-full h-[550px]"
+            resizeMode="cover"
+          />
+        </View>
+        <View className="flex-col items-start justify-center mt-5 px-5">
+          <Text className="text-white text-xl font-bold">{movie?.title}</Text>
+          <View className="flex-row items-center gap-x-1 mt-2">
+            <Text className="text-light-200 text-sm">
+              {movie?.release_date?.split("-")[0]}
+            </Text>
+            <Text className="text-light-200 text-sm">{movie?.runtime}m</Text>
+          </View>
+          <View className="flex-row items-center gap-x-1 mt-2 bg-dark-100 px-2 py-1 rounded-md">
+            <Image source={icons.star} className="size-4" />
+            <Text className="text-white text-sm font-bold">
+              {Math.round(movie?.vote_average ?? 0)}/10
+            </Text>
+            <Text className="text-light-200 text-sm">
+              ({movie?.vote_count} votes)
+            </Text>
+          </View>
+          <MovieInfo label="Overview" value={movie?.overview} />
+          <MovieInfo
+            label="Genres"
+            value={
+              movie?.genres?.map((genre) => genre.name).join(" - ") || "N/A"
+            }
+          />
+          <View className="flex flex-row justify-between w-1/2">
+            <MovieInfo
+              label="Budget"
+              value={`$${movie?.budget / 1_000_000} million`}
+            />
+            <MovieInfo
+              label="Revenue"
+              value={`$${Math.round(movie?.revenue) / 1_000_000} million`}
+            />
+          </View>
+
+          <MovieInfo
+            label="Production Companies"
+            value={
+              movie?.production_companies
+                ?.map((company) => company.name)
+                .join(" - ") || "N/A"
+            }
+          />
+        </View>
+      </ScrollView>
+      <TouchableOpacity
+        className="absolute bottom-5 left-0 right-0 mx-5 bg-accent rounded-lg py-3.5 flex flex-row items-center justify-center z-50"
+        onPress={() => router.back()}
+      >
+        <Image
+          source={icons.arrow}
+          className="size-5 mr-1 mt-0.5 rotate-180"
+          tintColor={"#fff"}
+        />
+        <Text className="text-white text-base font-semibold">Go back</Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+export default MovieDetails;
+
+const styles = StyleSheet.create({});
